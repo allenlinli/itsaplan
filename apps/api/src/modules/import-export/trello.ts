@@ -102,7 +102,11 @@ async function trelloGet<T>(
   }
   if (!response.ok)
     throw new HttpError(502, `Trello request failed with status ${response.status}.`);
-  return (await response.json()) as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new HttpError(502, 'Trello did not return API data. Try again later.');
+  }
 }
 
 // Confirms the key and token work before anything is stored, and returns every board

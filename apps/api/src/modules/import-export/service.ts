@@ -300,6 +300,17 @@ interface PlaneProjectListEnvelope {
   results?: { id: string; name: string; identifier: string }[];
 }
 
+async function readPlaneJson<T>(response: Response): Promise<T> {
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new HttpError(
+      502,
+      'The Plane URL did not return API data. For Plane Cloud, use https://api.plane.so.',
+    );
+  }
+}
+
 // Confirms a submitted token can reach the workspace before it is ever encrypted
 // or stored, with the single lightweight call docs/dev/plane-import-source-notes.md
 // confirms live: GET /workspaces/{slug}/projects/. The returned projects are what a
@@ -331,7 +342,7 @@ export async function testPlaneConnection(
   if (!response.ok) {
     throw new HttpError(502, `Plane request failed with status ${response.status}.`);
   }
-  const body = (await response.json()) as PlaneProjectListEnvelope;
+  const body = await readPlaneJson<PlaneProjectListEnvelope>(response);
   return {
     projects: (body.results ?? []).map((p) => ({
       id: p.id,
@@ -397,7 +408,7 @@ export async function testPlaneStatesPreview(
   if (!response.ok) {
     throw new HttpError(502, `Plane request failed with status ${response.status}.`);
   }
-  const body = (await response.json()) as PlaneStateListEnvelope;
+  const body = await readPlaneJson<PlaneStateListEnvelope>(response);
   return {
     states: (body.results ?? []).map((s) => ({
       id: s.id,

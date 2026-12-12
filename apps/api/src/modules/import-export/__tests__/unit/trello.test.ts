@@ -88,6 +88,15 @@ describe('testTrelloConnection', () => {
     expect(error.message).toBe(message);
   });
 
+  it('answers 502 when Trello responds with HTML', async () => {
+    const response = new Response('<html>Trello</html>', {
+      headers: { 'Content-Type': 'text/html' },
+    });
+    const error = await httpError(testTrelloConnection(CREDENTIAL, answering([response])));
+    expect(error.status).toBe(502);
+    expect(error.message).toBe('Trello did not return API data. Try again later.');
+  });
+
   it('answers 502 when Trello cannot be reached', async () => {
     const error = await httpError(
       testTrelloConnection(CREDENTIAL, answering([new Error('ECONNRESET')])),

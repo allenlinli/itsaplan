@@ -344,6 +344,44 @@ describe('import jobs', () => {
     });
   });
 
+  it.each(['test-connection', 'plane-preview'] as const)(
+    '%s returns 502 when Plane responds with HTML',
+    async (endpoint) => {
+      const { api } = await setupOwnerProject();
+      const server = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        fetch: () =>
+          new Response('<html>Plane</html>', { headers: { 'Content-Type': 'text/html' } }),
+      });
+      const nodeEnv = process.env.NODE_ENV;
+      try {
+        // The SSRF guard permits the loopback HTTP stub in development mode.
+        process.env.NODE_ENV = 'development';
+        const input = {
+          baseUrl: server.url.origin,
+          workspaceSlug: validBody.workspaceSlug,
+          apiToken: validBody.apiToken,
+        };
+        const res =
+          endpoint === 'test-connection'
+            ? await jobs(api)[endpoint].post(input)
+            : await jobs(api)[endpoint].post({
+                ...input,
+                planeProjectId: validBody.planeProjectId,
+              });
+        expect(res.status).toBe(502);
+        expect(res.error?.value).toEqual({
+          error:
+            'The Plane URL did not return API data. For Plane Cloud, use https://api.plane.so.',
+        });
+      } finally {
+        process.env.NODE_ENV = nodeEnv;
+        await server.stop(true);
+      }
+    },
+  );
+
   describe('linear', () => {
     const linearBody = {
       source: 'linear' as const,
