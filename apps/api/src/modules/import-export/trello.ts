@@ -74,12 +74,12 @@ function boardIdOf(raw: string): string {
   return boardId;
 }
 
-async function trelloGet<T>(
+async function trelloList<T>(
   credential: { apiKey: string; token: string },
   path: string,
   params: Record<string, string>,
   fetch: TrelloFetch,
-): Promise<T> {
+): Promise<T[]> {
   let response: Response;
   try {
     response = await fetch(`${TRELLO_API_URL}${path}?${new URLSearchParams(params)}`, {
@@ -102,7 +102,9 @@ async function trelloGet<T>(
   }
   if (!response.ok)
     throw new HttpError(502, `Trello request failed with status ${response.status}.`);
-  return (await response.json()) as T;
+  const body: unknown = await response.json().catch(() => null);
+  if (!Array.isArray(body)) throw new HttpError(502, 'Trello returned an invalid list.');
+  return body as T[];
 }
 
 // Confirms the key and token work before anything is stored, and returns every board
@@ -112,7 +114,7 @@ export async function testTrelloConnection(
   input: TrelloCredentialInput,
   fetch: TrelloFetch = pinnedFetch,
 ): Promise<{ boards: TrelloBoardOption[] }> {
-  const boards = await trelloGet<TrelloBoardOption[]>(
+  const boards = await trelloList<TrelloBoardOption>(
     credentialOf(input),
     '/members/me/boards',
     { filter: 'all', fields: 'name,closed' },
@@ -133,13 +135,13 @@ export async function previewTrelloBoard(
 ): Promise<{ states: TrelloStateOption[]; members: TrelloMemberOption[] }> {
   const credential = credentialOf(input);
   const board = `/boards/${boardIdOf(input.boardId)}`;
-  const lists = await trelloGet<{ id: string; name: string; pos: number }[]>(
+  const lists = await trelloList<{ id: string; name: string; pos: number }>(
     credential,
     `${board}/lists`,
     { filter: 'open', fields: 'name,pos' },
     fetch,
   );
-  const members = await trelloGet<TrelloMemberOption[]>(
+  const members = await trelloList<TrelloMemberOption>(
     credential,
     `${board}/members`,
     { fields: 'fullName,username' },

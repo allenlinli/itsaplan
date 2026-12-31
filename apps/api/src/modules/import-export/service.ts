@@ -386,7 +386,10 @@ async function planeResults<T>(
     }
     const page = (await response.json().catch(() => null)) as PlaneListEnvelope<T> | null;
     if (!Array.isArray(page?.results) || typeof page.next_page_results !== 'boolean') {
-      throw new HttpError(502, 'Plane returned an invalid list page.');
+      throw new HttpError(
+        502,
+        'Plane returned an invalid list page. For Plane Cloud, use https://api.plane.so.',
+      );
     }
     rows.push(...page.results);
     if (!page.next_page_results) return rows;

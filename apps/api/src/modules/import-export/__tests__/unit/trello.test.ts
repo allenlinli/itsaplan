@@ -94,6 +94,18 @@ describe('testTrelloConnection', () => {
     );
     expect(error.status).toBe(502);
   });
+
+  it.each([
+    ['a web page', '<!doctype html><title>Trello</title>'],
+    ['an empty body', ''],
+    ['JSON that is not a list', '{"message":"maintenance"}'],
+  ])('answers 502 when Trello sends %s', async (_case, body) => {
+    const error = await httpError(
+      testTrelloConnection(CREDENTIAL, answering([new Response(body)])),
+    );
+    expect(error.status).toBe(502);
+    expect(error.message).toBe('Trello returned an invalid list.');
+  });
 });
 
 describe('previewTrelloBoard', () => {
@@ -139,5 +151,15 @@ describe('previewTrelloBoard', () => {
     );
     expect(error.status).toBe(400);
     expect(error.message).toBe('Trello board not found.');
+  });
+
+  it('answers 502 when the member list is not JSON', async () => {
+    const error = await httpError(
+      previewTrelloBoard(
+        { ...CREDENTIAL, boardId: 'board1' },
+        answering([Response.json([]), new Response('<!doctype html>')]),
+      ),
+    );
+    expect(error.status).toBe(502);
   });
 });

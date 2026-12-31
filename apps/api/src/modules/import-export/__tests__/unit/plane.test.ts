@@ -45,4 +45,17 @@ describe('Plane import preview', () => {
       await expect(result).rejects.toThrow(next.status === 403 ? 'rejected' : 'cursor');
     }
   });
+
+  it('names the Plane Cloud API URL when the submitted URL answers with a web page', async () => {
+    const result = testPlaneConnection(
+      'https://app.plane.so',
+      'acme',
+      'key',
+      async () => new Response('<!doctype html><title>Plane</title>'),
+    );
+    await expect(result).rejects.toMatchObject({
+      status: 502,
+      message: 'Plane returned an invalid list page. For Plane Cloud, use https://api.plane.so.',
+    });
+  });
 });
